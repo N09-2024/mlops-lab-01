@@ -108,7 +108,7 @@ def main() -> None:
             "Exécutez d'abord le script de génération."
         )
 
-
+    print("[INFO] Préparation des données en cours")
     df_raw = pd.read_csv(
         RAW_PATH,
         keep_default_na=False,
@@ -125,6 +125,8 @@ def main() -> None:
 
 
     print(f"[OK] Fichier prétraité généré : {PROCESSED_PATH}")
+    
+
 
 
 
