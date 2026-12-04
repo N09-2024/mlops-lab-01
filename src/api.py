@@ -97,6 +97,7 @@ def health() -> dict[str, Any]:
 
 @app.post("/predict")
 def predict(req: PredictRequest) -> dict[str, Any]:
+    request_id = req.request_id or str(int(time.time() * 1000))
     try:
         model_name, model = load_model_if_needed()
     except Exception as exc:
@@ -128,7 +129,7 @@ def predict(req: PredictRequest) -> dict[str, Any]:
 
 
     out: dict[str, Any] = {
-        "request_id": req.request_id,
+        "request_id": request_id,
         "model_version": model_name,
         "prediction": pred,
         "probability": round(proba, 6),
