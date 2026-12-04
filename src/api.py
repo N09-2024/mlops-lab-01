@@ -97,6 +97,12 @@ def health() -> dict[str, Any]:
 
 @app.post("/predict")
 def predict(req: PredictRequest) -> dict[str, Any]:
+    if not req.plan_type.strip() or not req.region.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="plan_type et region ne doivent pas être vides."
+        )
+
     request_id = req.request_id or str(int(time.time() * 1000))
     try:
         model_name, model = load_model_if_needed()
