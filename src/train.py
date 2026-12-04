@@ -1,6 +1,3 @@
-"""Train a candidate and tune its decision threshold on validation data only."""
-
-
 from __future__ import annotations
 
 
@@ -30,7 +27,6 @@ from pipeline_utils import (
 
 
 def find_best_threshold(y_true, y_proba) -> tuple[float, float]:
-    """Select among 81 thresholds; break ties by proximity to 0.5."""
     thresholds = np.linspace(0.1, 0.9, 81)
     scores = [
         float(f1_score(y_true, y_proba >= t, zero_division=0))
@@ -50,7 +46,6 @@ def main(version: str = "v1", seed: int = 42) -> None:
         raise FileNotFoundError("Exécutez d'abord prepare_data.py.")
 
 
-    # "NA" is a valid region, not a missing-value marker.
     df = pd.read_csv(data_path, keep_default_na=False, na_values=[""])
     df = df[FEATURES + [TARGET]].copy()
     if df.isna().any().any():
@@ -59,7 +54,6 @@ def main(version: str = "v1", seed: int = 42) -> None:
         raise ValueError("churn doit contenir les deux classes 0 et 1.")
 
 
-    # 60% training, 15% validation, 25% held-out test (up to rounding).
     development, test = train_test_split(
         df, test_size=0.25, random_state=seed, stratify=df[TARGET],
     )
@@ -76,7 +70,6 @@ def main(version: str = "v1", seed: int = 42) -> None:
         ])),
         ("clf", LogisticRegression(max_iter=200, random_state=seed)),
     ])
-    # The scaler, encoder and classifier learn from training rows only.
     pipe.fit(train[FEATURES], train[TARGET])
     validation_proba = pipe.predict_proba(validation[FEATURES])[:, 1]
     threshold, validation_f1 = find_best_threshold(
@@ -93,7 +86,6 @@ def main(version: str = "v1", seed: int = 42) -> None:
     joblib.dump(pipe, CANDIDATE_PATH)
 
 
-    # These are the actual fitted StandardScaler parameters (ddof=0).
     scaler = pipe.named_steps["prep"].named_transformers_["num"]
     stats = {
         col: {"mean": float(mean), "std": float(np.sqrt(var)), "scale": float(scale)}
@@ -119,7 +111,6 @@ def main(version: str = "v1", seed: int = 42) -> None:
         "threshold": threshold,
         "threshold_selected_on": "validation",
         "validation_f1": validation_f1,
-        # Choose the majority-class baseline using training labels only.
         "baseline_class": int(train[TARGET].mode().iloc[0]),
         "split_rows": {
             "train": len(train), "validation": len(validation), "test": len(test),

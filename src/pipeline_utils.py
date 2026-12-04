@@ -1,6 +1,3 @@
-"""Shared paths and helpers for the lab."""
-
-
 from __future__ import annotations
 
 

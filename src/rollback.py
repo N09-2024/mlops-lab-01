@@ -1,8 +1,4 @@
-"""Restore an accepted model and its metadata in the local lab registry."""
-
-
 from __future__ import annotations
-
 
 import argparse
 import hashlib
@@ -39,7 +35,6 @@ def main(target: str | None = None) -> None:
     items = json.loads(METADATA_PATH.read_text(encoding="utf-8-sig"))
 
 
-    # A rejected candidate is not eligible for rollback.
     accepted = [item for item in items if item.get("passed_gate") is True]
     if not accepted:
         raise ValueError("Aucun modèle accepté dans le registre.")
@@ -81,7 +76,6 @@ def main(target: str | None = None) -> None:
             raise ValueError("Le fichier modèle ne correspond pas à son empreinte.")
 
 
-    # Support metadata from both the corrected pipeline and the original lab.
     threshold = selected.get("threshold")
     if threshold is None:
         threshold = selected.get("metrics", {}).get("best_threshold")
@@ -92,7 +86,6 @@ def main(target: str | None = None) -> None:
         raise ValueError("Seuil de décision invalide.")
 
 
-    # Recover reference statistics from the saved scaler; do not train again.
     model = joblib.load(path)
     scaler = model.named_steps["prep"].named_transformers_["num"]
     if hasattr(scaler, "named_steps"):
@@ -108,7 +101,6 @@ def main(target: str | None = None) -> None:
     entry = {**selected, "threshold": threshold}
 
 
-    # All validation above finishes before any current-model file is changed.
     shutil.copyfile(path, MODELS_DIR / "model.joblib")
     write_json(REGISTRY_DIR / "current_model.json", entry)
     write_json(REGISTRY_DIR / "train_stats.json", stats)

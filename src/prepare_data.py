@@ -1,39 +1,10 @@
 from __future__ import annotations
-
-
-"""
-Module de prétraitement des données de churn.
-
-
-Ce script :
-1. Charge le fichier brut `data/raw.csv` ;
-2. Applique des règles de nettoyage simples :
-   - clip des valeurs négatives sur `avg_session_minutes` ;
-   - normalisation des champs catégoriels (`plan_type`, `region`) ;
-3. Exécute des contrôles qualité (schéma, taux de valeurs manquantes,
-   type des colonnes numériques) ;
-4. Sauvegarde :
-   - un fichier nettoyé `data/processed.csv` ;
-   - un fichier `registry/train_stats.json` contenant moyenne et
-     écart-type des variables numériques (pour normalisation ultérieure).
-
-
-Ce module est typiquement utilisé comme étape "prétraitement" d’un pipeline
-MLOps avant l’entraînement du modèle.
-"""
-
-
 from pathlib import Path
 from typing import Final
 
 
 import json
 import pandas as pd
-
-
-# ---------------------------------------------------------------------------
-# Constantes de chemin
-# ---------------------------------------------------------------------------
 
 
 ROOT: Final[Path] = Path(__file__).resolve().parents[1]
@@ -43,34 +14,7 @@ PROCESSED_PATH: Final[Path] = DATA_DIR / "processed.csv"
 TRAIN_STATS_PATH: Final[Path] = ROOT / "registry" / "train_stats.json"
 
 
-# ---------------------------------------------------------------------------
-# Fonctions de validation / qualité des données
-# ---------------------------------------------------------------------------
-
-
-
 def data_quality_checks(df: pd.DataFrame) -> None:
-    """
-    Valide la qualité minimale du DataFrame d'entrée.
-
-
-    Cette fonction lève une exception si :
-    - des colonnes attendues sont manquantes ;
-    - un champ présente plus de 5 % de valeurs nulles ;
-    - certains champs supposés numériques ne le sont pas.
-
-
-    Paramètres
-    ----------
-    df : pd.DataFrame
-        Jeu de données à valider.
-
-
-    Exceptions
-    ----------
-    ValueError
-        Si le schéma ou les taux de valeurs manquantes ne sont pas conformes.
-    """
     expected = {
         "tenure_months",
         "num_complaints",
@@ -81,13 +25,11 @@ def data_quality_checks(df: pd.DataFrame) -> None:
     }
 
 
-    # Vérification de la présence de toutes les colonnes attendues
     missing = expected - set(df.columns)
     if missing:
         raise ValueError(f"Colonnes manquantes dans le dataset : {missing}")
 
 
-    # Taux de valeurs manquantes (en proportion)
     null_rate = df.isna().mean().to_dict()
     too_null = {name: rate for name, rate in null_rate.items() if rate > 0.05}
     if too_null:
@@ -97,7 +39,6 @@ def data_quality_checks(df: pd.DataFrame) -> None:
         )
 
 
-    # Vérification du type numérique pour les variables quantitatives
     if not pd.api.types.is_numeric_dtype(df["tenure_months"]):
         raise ValueError("La colonne 'tenure_months' doit être numérique.")
 
@@ -111,34 +52,7 @@ def data_quality_checks(df: pd.DataFrame) -> None:
 
 
 
-# ---------------------------------------------------------------------------
-# Fonctions utilitaires
-# ---------------------------------------------------------------------------
-
-
-
 def clean_raw_data(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Applique les transformations de nettoyage de base au dataset brut.
-
-
-    Opérations réalisées :
-    - clip des valeurs négatives de `avg_session_minutes` à 0.0 ;
-    - mise en minuscules et strip des espaces pour `plan_type` ;
-    - mise en majuscules et strip des espaces pour `region`.
-
-
-    Paramètres
-    ----------
-    df : pd.DataFrame
-        DataFrame issu de `raw.csv`.
-
-
-    Retour
-    ------
-    pd.DataFrame
-        DataFrame nettoyé.
-    """
     df = df.copy()
 
 
@@ -169,32 +83,6 @@ def compute_numeric_stats(
     df: pd.DataFrame,
     numeric_cols: list[str],
 ) -> dict[str, dict[str, float]]:
-    """
-    Calcule la moyenne et l'écart-type des colonnes numériques.
-
-
-    L'écart-type est calculé avec `ddof=1` (écart-type de l'échantillon).
-    Si l'écart-type vaut 0, on force à 1.0 pour éviter les divisions par 0
-    lors d'une éventuelle normalisation (z-score).
-
-
-    Paramètres
-    ----------
-    df : pd.DataFrame
-        Jeu de données prétraité.
-    numeric_cols : list[str]
-        Liste des noms de colonnes numériques à analyser.
-
-
-    Retour
-    ------
-    dict[str, dict[str, float]]
-        Dictionnaire du type :
-        {
-            "col": {"mean": ..., "std": ...},
-            ...
-        }
-    """
     stats: dict[str, dict[str, float]] = {}
 
 
@@ -213,12 +101,6 @@ def compute_numeric_stats(
 
 
 
-# ---------------------------------------------------------------------------
-# Point d'entrée script
-# ---------------------------------------------------------------------------
-
-
-
 def main() -> None:
     if not RAW_PATH.exists():
         raise FileNotFoundError(
@@ -227,7 +109,6 @@ def main() -> None:
         )
 
 
-    # Preserve the region code "NA".
     df_raw = pd.read_csv(
         RAW_PATH,
         keep_default_na=False,

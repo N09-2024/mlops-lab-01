@@ -1,6 +1,3 @@
-"""Evaluate the saved candidate on the held-out test; never train or tune."""
-
-
 from __future__ import annotations
 
 
@@ -47,7 +44,6 @@ def main() -> None:
     baseline_pred = np.full(len(y_test), metadata["baseline_class"], dtype=int)
 
 
-    # All main metrics use the same fixed validation-selected threshold.
     metrics = {
         "run_id": metadata["run_id"],
         "model_sha256": model_hash,

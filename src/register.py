@@ -1,10 +1,4 @@
-"""Apply an F1 gate, keep a versioned candidate and promote accepted models."""
-
-
-
 from __future__ import annotations
-
-
 
 import argparse
 import math
@@ -28,8 +22,6 @@ def main(gate_f1: float = 0.70) -> bool:
     metrics = read_json(METRICS_PATH)
 
 
-
-    # Reject old reports, including reports for an earlier threshold.
     expected = {
         "run_id": metadata["run_id"],
         "model_sha256": sha256(CANDIDATE_PATH),
@@ -50,7 +42,6 @@ def main(gate_f1: float = 0.70) -> bool:
 
 
     passed = metrics["f1"] >= gate_f1 and metrics["f1"] > metrics["baseline_f1"]
-    # Use the run UUID for a safe, unique filename on Windows and Unix.
     filename = f"churn_model_{metadata['run_id']}.joblib"
     model_path = MODELS_DIR / filename
     shutil.copyfile(CANDIDATE_PATH, model_path)
@@ -67,7 +58,6 @@ def main(gate_f1: float = 0.70) -> bool:
 
     history_path = REGISTRY_DIR / "metadata.json"
     history = read_json(history_path) if history_path.exists() else []
-    # Re-registering the same run updates its entry, without duplicates.
     history = [item for item in history if item.get("run_id") != metadata["run_id"]]
     history.append(entry)
     write_json(history_path, history)
